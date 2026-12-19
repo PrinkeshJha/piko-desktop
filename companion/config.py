@@ -1,6 +1,6 @@
 """v1 application configuration and scope constants."""
 
-APP_NAME = "Desktop Companion"
+APP_NAME = "Piko Desktop"
 
 # Water reminder configuration (v1 scope)
 WATER_INTERVAL_MINUTES = 45

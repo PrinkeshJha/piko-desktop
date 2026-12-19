@@ -1,4 +1,4 @@
-# Desktop Companion
+# Piko Desktop
 
 A lightweight PySide6 desktop companion focused on hydration reminders.
 

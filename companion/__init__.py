@@ -1,1 +1,1 @@
-"""Desktop Companion application package."""
+"""Piko Desktop application package."""
