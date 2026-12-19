@@ -11,3 +11,8 @@ NOT_YET_ACTION = "skip"
 
 # Daily drink count logging is enabled in v1
 LOG_DAILY_DRINK_COUNT = True
+
+# Overlay UI defaults (Phase 1)
+OVERLAY_EDGE_MARGIN = 20
+CHARACTER_SIZE = 120
+
