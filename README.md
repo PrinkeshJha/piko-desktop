@@ -22,27 +22,42 @@ pip install -r requirements.txt
 
 ## Run
 
+Testing mode (default — first reminder after 3 s, repeating every 10 s):
+
 ```bash
+source venv/bin/activate
 python main.py
+```
+
+Production mode (first reminder after 3 s, repeating every 30 minutes):
+
+```bash
+python main.py --production
+# or:
+PIKO_MODE=production python main.py
 ```
 
 ## Project Structure
 
 ```text
 desktop-companion/
-├── main.py                        # Entry point (QApplication, signals, tray, overlay)
+├── main.py                        # Minimal entry point (CLI mode, wiring, loop)
 ├── companion/
-│   ├── config.py                  # App constants and Phase 1 layout defaults
-│   ├── core/                      # Reminder timer and core logic (future phases)
+│   ├── config.py                  # App constants, animation & scheduler defaults
+│   ├── core/
+│   │   ├── animation_engine.py    # QPropertyAnimation slide-in / slide-out engine
+│   │   ├── scheduler.py           # Single-shot QTimer reminder scheduler
+│   │   └── app_controller.py      # Phase 2 coordinator (signals & guards)
 │   ├── ui/
 │   │   ├── character.py           # Reusable CharacterWidget (emoji placeholder)
 │   │   ├── speech_bubble.py       # Rounded SpeechBubble with buttons and signals
 │   │   ├── overlay_window.py      # Frameless, translucent, always-on-top overlay
-│   │   └── system_tray.py         # QSystemTrayIcon and menu (Show / Hide / Quit)
+│   │   └── system_tray.py         # QSystemTrayIcon and menu (Show/Hide/Trigger/Quit)
 │   └── storage/                   # Local persistence (future phases)
 ├── assets/                        # Icons, images, sounds (future phases)
 ├── tests/
-│   └── test_phase1.py             # Lightweight Phase 1 widget and lifecycle tests
+│   ├── test_phase1.py             # Phase 1 widget and tray tests
+│   └── test_phase2.py             # Phase 2 animation, scheduler, and cycle tests
 ├── requirements.txt               # Python dependencies
 └── README.md
 ```

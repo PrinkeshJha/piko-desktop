@@ -67,15 +67,21 @@ class SystemTrayManager(QObject):
 
     show_requested = Signal()
     hide_requested = Signal()
+    trigger_reminder_requested = Signal()
     quit_requested = Signal()
 
-    def __init__(self, parent: QObject | None = None) -> None:
+    def __init__(
+        self,
+        include_debug_actions: bool = True,
+        parent: QObject | None = None,
+    ) -> None:
         super().__init__(parent)
         self._available = QSystemTrayIcon.isSystemTrayAvailable()
         self._tray_icon: QSystemTrayIcon | None = None
         self._menu: QMenu | None = None
         self.show_action = None
         self.hide_action = None
+        self.trigger_action = None
         self.quit_action = None
 
         if not self._available:
@@ -91,6 +97,11 @@ class SystemTrayManager(QObject):
         self._menu = QMenu()
         self.show_action = self._menu.addAction("Show Piko")
         self.hide_action = self._menu.addAction("Hide Piko")
+        if include_debug_actions:
+            self.trigger_action = self._menu.addAction("Trigger Reminder")
+            self.trigger_action.triggered.connect(
+                self.trigger_reminder_requested.emit
+            )
         self._menu.addSeparator()
         self.quit_action = self._menu.addAction("Quit")
 

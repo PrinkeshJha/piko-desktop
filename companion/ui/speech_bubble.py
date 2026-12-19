@@ -172,6 +172,17 @@ class SpeechBubble(QWidget):
         self._message_label.setText(text)
         self.adjustSize()
 
+    def set_buttons_enabled(self, enabled: bool) -> None:
+        """Enable or disable both response buttons."""
+        self.yes_button.setEnabled(enabled)
+        self.not_yet_button.setEnabled(enabled)
+
+    def set_buttons_visible(self, visible: bool) -> None:
+        """Show or hide both response buttons."""
+        self.yes_button.setVisible(visible)
+        self.not_yet_button.setVisible(visible)
+        self.adjustSize()
+
     def set_fallback_quit_visible(self, visible: bool) -> None:
         """Show or hide the fallback quit button when no system tray exists."""
         self._fallback_quit_button.setVisible(visible)

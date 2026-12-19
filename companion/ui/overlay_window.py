@@ -5,8 +5,8 @@ from __future__ import annotations
 import logging
 from typing import Final
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QGuiApplication, QScreen, QShowEvent
+from PySide6.QtCore import QPoint, Qt, Signal
+from PySide6.QtGui import QGuiApplication, QScreen
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from companion.config import APP_NAME, CHARACTER_SIZE, OVERLAY_EDGE_MARGIN
@@ -27,22 +27,26 @@ class OverlayWindow(QWidget):
       the overlay floating above ordinary windows even when another app is
       focused. When launched from Python (unbundled), macOS still shows a
       Python icon in the Dock; hiding the Dock icon requires bundling with
-      ``LSUIElement`` (out of scope for Phase 1).
+      ``LSUIElement`` (out of scope for Phase 2).
     - Windows: ``Qt.WindowType.Tool`` hides the window's taskbar button.
     - Linux/Wayland: Compositors may restrict programmatic window placement,
       always-on-top stacking, and focus-prevention hints.
     """
 
+    yes_clicked = Signal()
+    not_yet_clicked = Signal()
     quit_requested = Signal()
 
     def __init__(
         self,
         edge_margin: int = OVERLAY_EDGE_MARGIN,
         character_size: int = CHARACTER_SIZE,
+        auto_react: bool = True,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self._edge_margin = edge_margin
+        self._auto_react = auto_react
 
         self.setWindowTitle(APP_NAME)
         self.setWindowFlags(
@@ -77,51 +81,107 @@ class OverlayWindow(QWidget):
         self.bubble.set_fallback_quit_visible(enabled)
         self.adjustSize()
 
-    def show_overlay(self) -> None:
-        """Show and raise the overlay without intentionally stealing focus."""
-        self.position_bottom_right()
-        self.show()
-        self.raise_()
-        logger.info("Overlay shown at (%d, %d)", self.x(), self.y())
+    def set_buttons_enabled(self, enabled: bool) -> None:
+        """Enable or disable the speech bubble's response buttons."""
+        self.bubble.set_buttons_enabled(enabled)
 
-    def show_prompt(self) -> None:
-        """Reset to the default placeholder prompt and idle expression."""
+    def reset_prompt(self) -> None:
+        """Reset character, message, and response buttons to the prompt state."""
         self.character.set_expression("idle")
         self.bubble.set_message(DEFAULT_PROMPT_MESSAGE)
+        self.bubble.set_buttons_visible(True)
+        self.bubble.set_buttons_enabled(True)
         self.adjustSize()
+
+    def show_prompt(self) -> None:
+        """Reset to the default prompt and anchor at the bottom-right corner."""
+        self.reset_prompt()
         self.position_bottom_right()
 
-    def position_bottom_right(self, screen: QScreen | None = None) -> None:
-        """Anchor the overlay in the bottom-right of ``availableGeometry()``."""
+    def show_reaction(
+        self,
+        expression: str,
+        message: str,
+        *,
+        disable_buttons: bool = True,
+        keep_bottom_right_anchored: bool = True,
+    ) -> None:
+        """Display an emotional reaction and response message."""
+        self.character.set_expression(expression)
+        self.bubble.set_message(message)
+        if disable_buttons:
+            self.bubble.set_buttons_enabled(False)
+        self.adjustSize()
+        if keep_bottom_right_anchored:
+            self.position_bottom_right()
+
+    def show_without_focus(self) -> None:
+        """Show and raise the overlay at its current position without activating."""
+        self.show()
+        self.raise_()
+
+    def show_overlay(self) -> None:
+        """Position at bottom-right and show without intentionally stealing focus."""
+        self.position_bottom_right()
+        self.show_without_focus()
+        logger.info("Overlay shown at (%d, %d)", self.x(), self.y())
+
+    def calculate_positions(
+        self,
+        screen: QScreen | None = None,
+    ) -> tuple[QPoint, QPoint]:
+        """Compute ``(visible_pos, offscreen_pos)`` for ``screen``.
+
+        Uses ``QScreen.availableGeometry()`` so taskbar/Dock insets and
+        non-zero or negative monitor coordinates are handled accurately.
+        """
         target_screen = screen or QGuiApplication.primaryScreen()
         if target_screen is None:
-            logger.warning("No primary screen found; skipping overlay positioning")
-            return
+            logger.warning("No primary screen found; using current overlay position")
+            current = self.pos()
+            return current, current
 
         available = target_screen.availableGeometry()
         self.adjustSize()
 
-        # QRect.right()/bottom() are inclusive, so add 1 for pixel-accurate edges.
-        x = available.right() - self.width() - self._edge_margin + 1
-        y = available.bottom() - self.height() - self._edge_margin + 1
-        self.move(x, y)
+        # QRect.right()/bottom() are inclusive, so +1 gives exact pixel edges.
+        visible_x = available.right() - self.width() - self._edge_margin + 1
+        visible_y = available.bottom() - self.height() - self._edge_margin + 1
+        offscreen_x = available.right() + 1
 
-    def showEvent(self, event: QShowEvent) -> None:  # noqa: N802
-        super().showEvent(event)
-        self.position_bottom_right()
+        return QPoint(visible_x, visible_y), QPoint(offscreen_x, visible_y)
+
+    def visible_position(self, screen: QScreen | None = None) -> QPoint:
+        """Return the anchored bottom-right visible position."""
+        visible_pos, _ = self.calculate_positions(screen)
+        return visible_pos
+
+    def offscreen_position(self, screen: QScreen | None = None) -> QPoint:
+        """Return the hidden position just past the screen's right edge."""
+        _, offscreen_pos = self.calculate_positions(screen)
+        return offscreen_pos
+
+    def move_offscreen(self, screen: QScreen | None = None) -> tuple[QPoint, QPoint]:
+        """Move the overlay off-screen and return ``(visible_pos, offscreen_pos)``."""
+        visible_pos, offscreen_pos = self.calculate_positions(screen)
+        self.move(offscreen_pos)
+        return visible_pos, offscreen_pos
+
+    def position_bottom_right(self, screen: QScreen | None = None) -> None:
+        """Anchor the overlay in the bottom-right of ``availableGeometry()``."""
+        visible_pos, _ = self.calculate_positions(screen)
+        self.move(visible_pos)
 
     def _on_yes_clicked(self) -> None:
-        """Temporary Phase 1 handler for the Yes button."""
-        logger.info("User clicked 'Yes, I have!'")
-        self.character.set_expression("happy")
-        self.bubble.set_message(YES_RESPONSE_MESSAGE)
-        self.adjustSize()
-        self.position_bottom_right()
+        if self._auto_react:
+            logger.info("User clicked 'Yes, I have!'")
+            self.show_reaction("happy", YES_RESPONSE_MESSAGE, disable_buttons=False)
+        self.yes_clicked.emit()
 
     def _on_not_yet_clicked(self) -> None:
-        """Temporary Phase 1 handler for the Not yet button."""
-        logger.info("User clicked 'Not yet'")
-        self.character.set_expression("concerned")
-        self.bubble.set_message(NOT_YET_RESPONSE_MESSAGE)
-        self.adjustSize()
-        self.position_bottom_right()
+        if self._auto_react:
+            logger.info("User clicked 'Not yet'")
+            self.show_reaction(
+                "concerned", NOT_YET_RESPONSE_MESSAGE, disable_buttons=False
+            )
+        self.not_yet_clicked.emit()
