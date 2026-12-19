@@ -244,7 +244,10 @@ class Phase2Tests(unittest.TestCase):
 
             overlay.bubble.not_yet_button.click()
             self.assertEqual(overlay.character.displayed_text, EXPRESSIONS["concerned"])
-            self.assertEqual(overlay.bubble.message, NOT_YET_RESPONSE_MESSAGE)
+            self.assertEqual(
+                overlay.bubble.message,
+                "No worries! I'll remind you again in 5 seconds.",
+            )
             self.assertFalse(overlay.bubble.yes_button.isEnabled())
             self.assertFalse(overlay.bubble.not_yet_button.isEnabled())
 

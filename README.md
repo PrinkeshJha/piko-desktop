@@ -22,14 +22,14 @@ pip install -r requirements.txt
 
 ## Run
 
-Testing mode (default — first reminder after 3 s, repeating every 10 s):
+Testing mode (default — `3 s` startup delay, `10 s` normal interval, `5 s` snooze, `8 s` response timeout):
 
 ```bash
 source venv/bin/activate
 python main.py
 ```
 
-Production mode (first reminder after 3 s, repeating every 30 minutes):
+Production mode (`3 s` startup delay, `30 min` normal interval, `5 min` snooze, `30 s` response timeout):
 
 ```bash
 python main.py --production
@@ -43,11 +43,13 @@ PIKO_MODE=production python main.py
 desktop-companion/
 ├── main.py                        # Minimal entry point (CLI mode, wiring, loop)
 ├── companion/
-│   ├── config.py                  # App constants, animation & scheduler defaults
+│   ├── config.py                  # App constants, animation, snooze & timeout defaults
 │   ├── core/
+│   │   ├── events.py              # InteractionOutcome, InteractionRecord, duration helper
+│   │   ├── state_machine.py       # CompanionState, CompanionEvent, CompanionStateMachine
 │   │   ├── animation_engine.py    # QPropertyAnimation slide-in / slide-out engine
-│   │   ├── scheduler.py           # Single-shot QTimer reminder scheduler
-│   │   └── app_controller.py      # Phase 2 coordinator (signals & guards)
+│   │   ├── scheduler.py           # Single-shot outcome-based reminder & snooze scheduler
+│   │   └── app_controller.py      # FSM-driven lifecycle coordinator
 │   ├── ui/
 │   │   ├── character.py           # Reusable CharacterWidget (emoji placeholder)
 │   │   ├── speech_bubble.py       # Rounded SpeechBubble with buttons and signals
@@ -57,7 +59,8 @@ desktop-companion/
 ├── assets/                        # Icons, images, sounds (future phases)
 ├── tests/
 │   ├── test_phase1.py             # Phase 1 widget and tray tests
-│   └── test_phase2.py             # Phase 2 animation, scheduler, and cycle tests
+│   ├── test_phase2.py             # Phase 2 animation, scheduler, and cycle tests
+│   └── test_phase3.py             # Phase 3 FSM, snooze, timeout, and safety tests
 ├── requirements.txt               # Python dependencies
 └── README.md
 ```

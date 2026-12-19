@@ -1,4 +1,4 @@
-"""Application entry point for Piko Desktop (Phase 2)."""
+"""Application entry point for Piko Desktop (Phase 3)."""
 
 from __future__ import annotations
 
@@ -6,19 +6,40 @@ import argparse
 import logging
 import os
 import sys
+from dataclasses import dataclass
 
 from PySide6.QtWidgets import QApplication
 
 from companion.config import (
     APP_NAME,
+    IGNORED_DISMISS_DELAY_MS,
     PRODUCTION_REMINDER_INTERVAL_MS,
+    PRODUCTION_RESPONSE_TIMEOUT_MS,
+    PRODUCTION_SNOOZE_INTERVAL_MS,
     STARTUP_REMINDER_DELAY_MS,
     TESTING_REMINDER_INTERVAL_MS,
+    TESTING_RESPONSE_TIMEOUT_MS,
+    TESTING_SNOOZE_INTERVAL_MS,
 )
-from companion.core import AnimationEngine, PikoController, ReminderScheduler
+from companion.core import (
+    AnimationEngine,
+    CompanionStateMachine,
+    PikoController,
+    ReminderScheduler,
+)
 from companion.ui import OverlayWindow, SystemTrayManager
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class ScheduleConfig:
+    """Resolved timing parameters for testing or production mode."""
+
+    mode: str
+    interval_ms: int
+    snooze_interval_ms: int
+    response_timeout_ms: int
 
 
 def configure_logging() -> None:
@@ -34,26 +55,38 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--production",
         action="store_true",
-        help="Use the 30-minute production reminder interval instead of 10 s.",
+        help="Use production timings (30 min interval, 5 min snooze, 30 s timeout).",
     )
     return parser.parse_args(argv)
 
 
-def resolve_interval_ms(production: bool) -> int:
-    """Return the reminder interval based on CLI flag or PIKO_MODE env var."""
+def resolve_schedule_config(production: bool) -> ScheduleConfig:
+    """Return testing or production timing settings from CLI flag or env var."""
     env_mode = os.environ.get("PIKO_MODE", "").strip().lower()
     if production or env_mode == "production":
-        return PRODUCTION_REMINDER_INTERVAL_MS
-    return TESTING_REMINDER_INTERVAL_MS
+        return ScheduleConfig(
+            mode="production",
+            interval_ms=PRODUCTION_REMINDER_INTERVAL_MS,
+            snooze_interval_ms=PRODUCTION_SNOOZE_INTERVAL_MS,
+            response_timeout_ms=PRODUCTION_RESPONSE_TIMEOUT_MS,
+        )
+    return ScheduleConfig(
+        mode="testing",
+        interval_ms=TESTING_REMINDER_INTERVAL_MS,
+        snooze_interval_ms=TESTING_SNOOZE_INTERVAL_MS,
+        response_timeout_ms=TESTING_RESPONSE_TIMEOUT_MS,
+    )
+
+
+def resolve_interval_ms(production: bool) -> int:
+    """Return the normal reminder interval for testing or production mode."""
+    return resolve_schedule_config(production).interval_ms
 
 
 def main(argv: list[str] | None = None) -> int:
     configure_logging()
     args = parse_args(argv)
-    interval_ms = resolve_interval_ms(args.production)
-    mode_label = (
-        "production" if interval_ms == PRODUCTION_REMINDER_INTERVAL_MS else "testing"
-    )
+    schedule = resolve_schedule_config(args.production)
 
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
@@ -61,12 +94,14 @@ def main(argv: list[str] | None = None) -> int:
 
     overlay = OverlayWindow(auto_react=False)
     tray = SystemTrayManager(
-        include_debug_actions=(mode_label == "testing"),
+        include_debug_actions=(schedule.mode == "testing"),
         parent=app,
     )
+    state_machine = CompanionStateMachine(parent=app)
     scheduler = ReminderScheduler(
         initial_delay_ms=STARTUP_REMINDER_DELAY_MS,
-        interval_ms=interval_ms,
+        interval_ms=schedule.interval_ms,
+        snooze_interval_ms=schedule.snooze_interval_ms,
         parent=app,
     )
     animation_engine = AnimationEngine(target=overlay, parent=app)
@@ -75,6 +110,9 @@ def main(argv: list[str] | None = None) -> int:
         scheduler=scheduler,
         animation_engine=animation_engine,
         tray=tray,
+        state_machine=state_machine,
+        response_timeout_ms=schedule.response_timeout_ms,
+        ignored_delay_ms=IGNORED_DISMISS_DELAY_MS,
         parent=app,
     )
 
@@ -91,11 +129,14 @@ def main(argv: list[str] | None = None) -> int:
     app.aboutToQuit.connect(controller.shutdown)
 
     logger.info(
-        "%s starting in %s mode (initial=%.1f s, interval=%.1f s)",
+        "%s starting in %s mode (initial=%.1f s, interval=%.1f s, "
+        "snooze=%.1f s, timeout=%.1f s)",
         APP_NAME,
-        mode_label,
+        schedule.mode,
         STARTUP_REMINDER_DELAY_MS / 1000.0,
-        interval_ms / 1000.0,
+        schedule.interval_ms / 1000.0,
+        schedule.snooze_interval_ms / 1000.0,
+        schedule.response_timeout_ms / 1000.0,
     )
     controller.start()
     return app.exec()
