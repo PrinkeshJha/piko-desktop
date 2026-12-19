@@ -13,10 +13,12 @@ A lightweight PySide6 desktop companion focused on hydration reminders.
 Requires Python 3.10+ (configured with Python 3.12 via Homebrew).
 
 ```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
+python3.12 -m venv venv
+source venv/bin/activate
 pip install -r requirements.txt
 ```
+
+> **macOS note:** Keep the virtual environment named `venv` (not `.venv`). Dot-prefixed folders can inherit macOS's `hidden` (`UF_HIDDEN`) flag recursively, which prevents Qt 6 from discovering `PySide6/Qt/plugins/platforms/libqcocoa.dylib`.
 
 ## Run
 
