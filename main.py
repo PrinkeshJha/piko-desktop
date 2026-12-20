@@ -1,4 +1,4 @@
-"""Application entry point for Piko Desktop (Phase 3)."""
+"""Application entry point for Piko Desktop."""
 
 from __future__ import annotations
 
@@ -16,7 +16,6 @@ from companion.config import (
     PRODUCTION_REMINDER_INTERVAL_MS,
     PRODUCTION_RESPONSE_TIMEOUT_MS,
     PRODUCTION_SNOOZE_INTERVAL_MS,
-    STARTUP_REMINDER_DELAY_MS,
     TESTING_REMINDER_INTERVAL_MS,
     TESTING_RESPONSE_TIMEOUT_MS,
     TESTING_SNOOZE_INTERVAL_MS,
@@ -25,9 +24,11 @@ from companion.core import (
     AnimationEngine,
     CompanionStateMachine,
     PikoController,
-    ReminderScheduler,
+    ReminderEngine,
+    ReminderQueue,
 )
 from companion.services import AssetManager, DialogueManager
+from companion.services.config_manager import ConfigManager
 from companion.ui import OverlayWindow, SystemTrayManager
 
 logger = logging.getLogger(__name__)
@@ -56,7 +57,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--production",
         action="store_true",
-        help="Use production timings (30 min interval, 5 min snooze, 30 s timeout).",
+        help="Hide development reminder actions; intervals remain JSON-configured.",
     )
     return parser.parse_args(argv)
 
@@ -88,6 +89,8 @@ def main(argv: list[str] | None = None) -> int:
     configure_logging()
     args = parse_args(argv)
     schedule = resolve_schedule_config(args.production)
+    config_manager = ConfigManager()
+    reminders = config_manager.load()
 
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
@@ -98,25 +101,29 @@ def main(argv: list[str] | None = None) -> int:
     overlay = OverlayWindow(auto_react=False, asset_manager=asset_manager)
     tray = SystemTrayManager(
         include_debug_actions=(schedule.mode == "testing"),
+        reminder_actions={
+            reminder.reminder_id: reminder.display_name for reminder in reminders
+        } if schedule.mode == "testing" else None,
         parent=app,
     )
     state_machine = CompanionStateMachine(parent=app)
-    scheduler = ReminderScheduler(
-        initial_delay_ms=STARTUP_REMINDER_DELAY_MS,
-        interval_ms=schedule.interval_ms,
-        snooze_interval_ms=schedule.snooze_interval_ms,
+    reminder_engine = ReminderEngine(reminders, parent=app)
+    reminder_queue = ReminderQueue(
+        cooldown_seconds=config_manager.queue_cooldown_seconds,
         parent=app,
     )
     animation_engine = AnimationEngine(target=overlay, parent=app)
     controller = PikoController(
         overlay=overlay,
-        scheduler=scheduler,
+        scheduler=None,
         animation_engine=animation_engine,
         tray=tray,
         state_machine=state_machine,
         response_timeout_ms=schedule.response_timeout_ms,
         ignored_delay_ms=IGNORED_DISMISS_DELAY_MS,
         dialogue_manager=dialogue_manager,
+        reminder_engine=reminder_engine,
+        reminder_queue=reminder_queue,
         parent=app,
     )
 
@@ -133,14 +140,11 @@ def main(argv: list[str] | None = None) -> int:
     app.aboutToQuit.connect(controller.shutdown)
 
     logger.info(
-        "%s starting in %s mode (initial=%.1f s, interval=%.1f s, "
-        "snooze=%.1f s, timeout=%.1f s)",
+        "%s starting in %s mode (%d reminders, queue cooldown=%.1f s)",
         APP_NAME,
         schedule.mode,
-        STARTUP_REMINDER_DELAY_MS / 1000.0,
-        schedule.interval_ms / 1000.0,
-        schedule.snooze_interval_ms / 1000.0,
-        schedule.response_timeout_ms / 1000.0,
+        len(reminders),
+        config_manager.queue_cooldown_seconds,
     )
     controller.start()
     return app.exec()

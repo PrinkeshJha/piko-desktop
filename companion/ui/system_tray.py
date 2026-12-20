@@ -68,11 +68,13 @@ class SystemTrayManager(QObject):
     show_requested = Signal()
     hide_requested = Signal()
     trigger_reminder_requested = Signal()
+    trigger_specific_reminder_requested = Signal(str)
     quit_requested = Signal()
 
     def __init__(
         self,
         include_debug_actions: bool = True,
+        reminder_actions: dict[str, str] | None = None,
         parent: QObject | None = None,
     ) -> None:
         super().__init__(parent)
@@ -83,6 +85,7 @@ class SystemTrayManager(QObject):
         self.hide_action = None
         self.trigger_action = None
         self.quit_action = None
+        self.reminder_actions: dict[str, object] = {}
 
         if not self._available:
             logger.warning(
@@ -98,10 +101,21 @@ class SystemTrayManager(QObject):
         self.show_action = self._menu.addAction("Show Piko")
         self.hide_action = self._menu.addAction("Hide Piko")
         if include_debug_actions:
-            self.trigger_action = self._menu.addAction("Trigger Reminder")
-            self.trigger_action.triggered.connect(
-                self.trigger_reminder_requested.emit
-            )
+            if reminder_actions is None:
+                self.trigger_action = self._menu.addAction("Trigger Reminder")
+                self.trigger_action.triggered.connect(
+                    self.trigger_reminder_requested.emit
+                )
+            else:
+                debug_menu = self._menu.addMenu("Trigger Reminder")
+                for reminder_id, display_name in reminder_actions.items():
+                    action = debug_menu.addAction(display_name)
+                    action.triggered.connect(
+                        lambda _checked=False, key=reminder_id: (
+                            self.trigger_specific_reminder_requested.emit(key)
+                        )
+                    )
+                    self.reminder_actions[reminder_id] = action
         self._menu.addSeparator()
         self.quit_action = self._menu.addAction("Quit")
 

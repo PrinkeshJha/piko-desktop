@@ -1,0 +1,149 @@
+{
+  "queue_cooldown_seconds": 30,
+  "reminders": [
+    {
+      "id": "water",
+      "display_name": "Water reminder",
+      "message": "Have you had some water yet?",
+      "enabled": true,
+      "interval_seconds": 1800,
+      "snooze_seconds": 300,
+      "response_timeout_seconds": 30,
+      "question_dialogue": [
+        "Heyyy! Have you had some water yet?",
+        "Hydration check! Did you drink water?"
+      ],
+      "priority": 100,
+      "positive_dialogue": [
+        "Yay! I'm proud of you!",
+        "Amazing! Keep taking care of yourself!"
+      ],
+      "negative_dialogue": [
+        "No worries! I'll remind you again in {snooze}.",
+        "Aww, okay! I'll check on you again in {snooze}."
+      ],
+      "animation_overrides": {
+        "asking": "asking"
+      }
+    },
+    {
+      "id": "stretch",
+      "display_name": "Stretch reminder",
+      "message": "Time for a little stretch?",
+      "enabled": true,
+      "interval_seconds": 3600,
+      "snooze_seconds": 600,
+      "response_timeout_seconds": 30,
+      "question_dialogue": [
+        "Time for a little stretch?",
+        "Ready to stretch a bit?"
+      ],
+      "priority": 70,
+      "positive_dialogue": [
+        "Nice stretch! Your body thanks you.",
+        "Lovely! That was a good reset."
+      ],
+      "negative_dialogue": [
+        "That's okay! I'll check again in {snooze}.",
+        "No rush. I'll ask again in {snooze}."
+      ],
+      "animation_overrides": {
+        "asking": "idle"
+      }
+    },
+    {
+      "id": "dsa_practice",
+      "display_name": "DSA practice reminder",
+      "message": "Ready for a little DSA practice?",
+      "enabled": true,
+      "interval_seconds": 86400,
+      "snooze_seconds": 1800,
+      "response_timeout_seconds": 60,
+      "question_dialogue": [
+        "Ready for a little DSA practice?",
+        "Want to spend a little time on DSA today?"
+      ],
+      "priority": 50,
+      "positive_dialogue": [
+        "Great session! Keep learning at your pace.",
+        "Nice work! A little practice adds up."
+      ],
+      "negative_dialogue": [
+        "No problem! I'll give you another chance in {snooze}.",
+        "That's okay. I'll check back in {snooze}."
+      ],
+      "animation_overrides": {
+        "asking": "idle"
+      }
+    },
+    {
+      "id": "eye_break",
+      "display_name": "Eye break",
+      "message": "Look away and rest your eyes for a moment.",
+      "enabled": false,
+      "interval_seconds": 1200,
+      "snooze_seconds": 300,
+      "response_timeout_seconds": 30,
+      "question_dialogue": [
+        "Rest your eyes for a moment?",
+        "Time for an eye break?"
+      ],
+      "priority": 60,
+      "positive_dialogue": [
+        "Lovely, your eyes deserve a break!"
+      ],
+      "negative_dialogue": [
+        "No rush. I'll ask again in {snooze}."
+      ],
+      "animation_overrides": {
+        "asking": "idle"
+      }
+    },
+    {
+      "id": "posture",
+      "display_name": "Posture reminder",
+      "message": "Quick posture check: are you sitting comfortably?",
+      "enabled": false,
+      "interval_seconds": 3600,
+      "snooze_seconds": 600,
+      "response_timeout_seconds": 30,
+      "question_dialogue": [
+        "Quick posture check?",
+        "Are you sitting comfortably?"
+      ],
+      "priority": 40,
+      "positive_dialogue": [
+        "Looking comfy! Keep taking care of yourself."
+      ],
+      "negative_dialogue": [
+        "That's okay. I'll check again in {snooze}."
+      ],
+      "animation_overrides": {
+        "asking": "idle"
+      }
+    },
+    {
+      "id": "work_break",
+      "display_name": "Work break",
+      "message": "You've been working hard. Take a short break?",
+      "enabled": false,
+      "interval_seconds": 7200,
+      "snooze_seconds": 900,
+      "response_timeout_seconds": 30,
+      "question_dialogue": [
+        "Take a short work break?",
+        "Ready for a quick reset?"
+      ],
+      "priority": 30,
+      "positive_dialogue": [
+        "Good choice! Enjoy your break."
+      ],
+      "negative_dialogue": [
+        "Okay! I'll check back in {snooze}."
+      ],
+      "animation_overrides": {
+        "asking": "idle"
+      }
+    }
+  ]
+}

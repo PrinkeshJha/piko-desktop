@@ -6,7 +6,7 @@ import json
 import logging
 import random
 from pathlib import Path
-from typing import Iterable
+from collections.abc import Sequence
 
 from PySide6.QtCore import QObject
 
@@ -56,14 +56,31 @@ class DialogueManager(QObject):
         return True
 
     def get_dialogue(self, category: str) -> str:
-        values = self._dialogues.get(category, [])
+        return self._select(category, self._dialogues.get(category, []))
+
+    def get_reminder_dialogue(self, reminder: object, category: str) -> str:
+        """Prefer reminder-specific text, falling back to shared personality lines."""
+        values = getattr(reminder, f"{category}_dialogue", ())
+        if values:
+            reminder_id = getattr(reminder, "reminder_id", "unknown")
+            return self._select(
+                f"{reminder_id}:{category}",
+                list(values),
+            )
+        if category == "question":
+            message = getattr(reminder, "message", None)
+            if isinstance(message, str) and message:
+                return message
+        return self.get_dialogue(category)
+
+    def _select(self, key: str, values: Sequence[str]) -> str:
         if not values:
-            return self._fallback(category)
+            return self._fallback(key.rsplit(":", 1)[-1])
         available = values if len(values) == 1 else [
-            value for value in values if value != self._history.get(category)
-        ]
+            value for value in values if value != self._history.get(key)
+        ] or list(values)
         selected = self._rng.choice(available)
-        self._history[category] = selected
+        self._history[key] = selected
         return selected
 
     next = get_dialogue

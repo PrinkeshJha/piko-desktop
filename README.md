@@ -1,12 +1,12 @@
 # Piko Desktop
 
-A lightweight PySide6 desktop companion focused on hydration reminders.
+A lightweight PySide6 desktop companion with configurable independent reminders.
 
-## v1 Scope Decisions
+## Reminder defaults
 
-- **Feature scope:** Water reminder only, with a basic daily drink count logged.
-- **Reminder interval:** Fixed at **45 minutes**.
-- **"Not yet" action:** **Skip** the current reminder and wait until the next full 45-minute interval (no short snooze).
+Reminder behavior is configured in [`config/reminders.json`](./config/reminders.json).
+Water, stretch and daily DSA practice reminders are enabled by default; optional
+eye-break, posture and work-break entries are present but disabled.
 
 ## Setup
 
@@ -22,19 +22,19 @@ pip install -r requirements.txt
 
 ## Run
 
-Testing mode (default — `3 s` startup delay, `10 s` normal interval, `5 s` snooze, `8 s` response timeout):
+Default mode shows a development submenu for manually triggering configured
+reminders. Automatic intervals, snooze and timeout values come from the JSON
+configuration.
 
 ```bash
 source venv/bin/activate
 python main.py
 ```
 
-Production mode (`3 s` startup delay, `30 min` normal interval, `5 min` snooze, `30 s` response timeout):
+Run without the development submenu:
 
 ```bash
 python main.py --production
-# or:
-PIKO_MODE=production python main.py
 ```
 
 ## Project Structure
@@ -48,19 +48,22 @@ desktop-companion/
 │   │   ├── events.py              # InteractionOutcome, InteractionRecord, duration helper
 │   │   ├── state_machine.py       # CompanionState, CompanionEvent, CompanionStateMachine
 │   │   ├── animation_engine.py    # QPropertyAnimation slide-in / slide-out engine
-│   │   ├── scheduler.py           # Single-shot outcome-based reminder & snooze scheduler
+│   │   ├── scheduler.py           # Legacy single-reminder scheduler
+│   │   ├── reminder.py            # Validated reminder model
+│   │   ├── reminder_engine.py     # Monotonic deadline scheduler and priority queue
 │   │   ├── character_animation.py # Character frame, fallback, loop and one-shot player
 │   │   └── app_controller.py      # FSM-driven lifecycle coordinator
 │   ├── services/
 │   │   ├── asset_manager.py       # Manifest validation, PNG/sprite loading and frame cache
-│   │   └── dialogue_manager.py    # Local randomized dialogue selection
+│   │   ├── dialogue_manager.py    # Local randomized dialogue selection
+│   │   └── config_manager.py      # Reminder JSON validation and safe defaults
 │   ├── ui/
 │   │   ├── character.py           # Original layered QPainter chibi plus PNG/GIF rendering
 │   │   ├── speech_bubble.py       # Lavender pastel bubble, buttons and typewriter text
 │   │   ├── overlay_window.py      # Frameless, translucent, always-on-top overlay
 │   │   └── system_tray.py         # QSystemTrayIcon and menu (Show/Hide/Trigger/Quit)
 │   └── storage/                   # Local persistence (future phases)
-├── assets/                        # Icons, images, sounds (future phases)
+├── assets/                        # Character artwork and application assets
 │   └── characters/piko_anime/
 │       ├── manifest.json          # Character pack metadata and animation definitions
 │       └── dialogues.json         # Reminder, response and goodbye dialogue variations
@@ -68,7 +71,10 @@ desktop-companion/
 │   ├── test_phase1.py             # Phase 1 widget and tray tests
 │   ├── test_phase2.py             # Phase 2 animation, scheduler, and cycle tests
 │   ├── test_phase3.py             # Phase 3 FSM, snooze, timeout, and safety tests
-│   └── test_phase4.py             # Phase 4 character asset, dialogue and animation tests
+│   ├── test_phase4.py             # Phase 4 character asset, dialogue and animation tests
+│   └── test_phase5.py             # Phase 5 configuration, queue, and engine tests
+├── config/
+│   └── reminders.json             # Independent reminder definitions and queue cooldown
 ├── requirements.txt               # Python dependencies
 └── README.md
 ```
@@ -82,9 +88,9 @@ QT_QPA_PLATFORM=offscreen python -m unittest discover -s tests -v
 
 ## Phase 4 Character Pack
 
-Piko currently uses an original layered `QPainter` chibi fallback, so it renders
-without production artwork. The character and dialogue behavior is independent
-of the reminder FSM.
+Piko uses the original transparent PNG sprite sheets in the character pack,
+with a layered `QPainter` chibi fallback when sprites are unavailable. Character
+rendering and animation remain independent of reminder scheduling and the FSM.
 
 ### Character manifest
 
@@ -129,3 +135,49 @@ missing or malformed.
 - Test skipping typewriter text while response buttons remain usable.
 - Confirm hide/shutdown stops character timers and removes particles.
 - Exercise repeated cycles and verify no flickering or layout shift.
+
+## Phase 5 Reminder Engine
+
+The app loads reminders from `config/reminders.json`, resolved relative to the
+repository rather than the process working directory. Durations use seconds:
+
+- `interval_seconds`: normal interval after a completed interaction.
+- `snooze_seconds`: interval after “Not yet”.
+- `response_timeout_seconds`: time awaiting a response.
+- `priority`: higher values are served first when reminders are due together.
+- `question_dialogue`, `positive_dialogue`, `negative_dialogue`: optional lists
+  of per-reminder text; `{snooze}` in a negative line is replaced with the
+  configured snooze duration.
+- `animation_overrides`: optional state names (`entering`, `asking`, `happy`,
+  `sad`, `ignored`, `exiting`) mapped to character animation IDs.
+
+To add a reminder, append an object with a unique lowercase `id`, display name,
+question/message, enabled status, positive integer interval/snooze/timeout
+values, and optional priority, dialogue and animation overrides. No Python
+changes are needed. Invalid or missing configuration is logged and replaced
+in memory with safe defaults; the file is never silently overwritten.
+
+The engine uses one Qt timer and monotonic deadlines. It schedules each enabled
+reminder independently. If the computer sleeps through deadlines, each overdue
+reminder is queued at most once and its next normal deadline is moved forward
+from wake/resume time; missed occurrences are not replayed. A reminder response
+only reschedules that reminder. Pending reminders are ordered by descending
+priority, then original deadline, then enqueue order. The default 30-second
+queue cooldown begins after the previous interaction finishes. Reminders are
+not persisted across application restarts; enabled reminders begin a fresh full
+interval at startup.
+
+The development tray submenu can trigger configured reminders, including
+disabled eye-break, posture and work-break examples. Manual triggers enter the
+same deduplicated queue as automatic events.
+
+Manual Phase 5 checks:
+
+- Edit one JSON interval and confirm the next scheduled deadline changes.
+- Disable a due/queued reminder and verify it is removed.
+- Trigger multiple reminders while one interaction is active; confirm priority
+  ordering and the queue cooldown.
+- Check YES, NOT YET, timeout and Hide reschedule only the active reminder.
+- Leave the computer asleep past several deadlines and confirm no burst of
+  repeated reminders occurs on wake.
+- Use tray actions for water, stretch, eye break, posture and work break.
