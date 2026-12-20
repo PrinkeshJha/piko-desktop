@@ -1,0 +1,8 @@
+PIKO ANIME CHARACTER PACK — ARTWORK PROVENANCE
+
+Character design: Piko Desktop project, based on the supplied Piko Anime Companion Asset Board.
+Illustrations: newly generated for the requester using an AI image-generation tool.
+Production preparation: isolated, aligned, resized and assembled into horizontal RGBA PNG sprite sheets.
+No pre-existing third-party anime character, copyrighted franchise, or external stock artwork was intentionally incorporated.
+
+The requester can use the generated artwork in their Piko project subject to applicable terms and law. This note is provenance and use information, not a guarantee of copyright protection or third-party rights clearance. A project-wide open-source license may separately cover code; choose and document the intended asset license before public redistribution.

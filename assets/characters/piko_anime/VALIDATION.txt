@@ -1,0 +1,13 @@
+PASS: actual supplied AssetManager.load_manifest() validation (Qt imports stubbed; no native runtime).
+Each frame checked using the actual loader's horizontal extraction coordinates.
+PASS entry_walk    8 frames, strip 4096 x 512, transparent RGBA, preview readable
+PASS idle          8 frames, strip 4096 x 512, transparent RGBA, preview readable
+PASS blink         4 frames, strip 2048 x 512, transparent RGBA, preview readable
+PASS asking        8 frames, strip 4096 x 512, transparent RGBA, preview readable
+PASS happy        12 frames, strip 6144 x 512, transparent RGBA, preview readable
+PASS concerned     8 frames, strip 4096 x 512, transparent RGBA, preview readable
+PASS ignored       4 frames, strip 2048 x 512, transparent RGBA, preview readable
+PASS goodbye       8 frames, strip 4096 x 512, transparent RGBA, preview readable
+PASS exit_walk     8 frames, strip 4096 x 512, transparent RGBA, preview readable
+PASS total: 68 frame slots, 48 unique pixel poses, 9 animation entries and preview GIFs.
+Native Qt rendering and macOS overlay playback not tested here.

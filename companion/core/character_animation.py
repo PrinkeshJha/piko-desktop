@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Final
 
-from PySide6.QtCore import QObject, QTimer, Signal
+from PySide6.QtCore import QObject, QTimer, Signal, Qt
 from PySide6.QtGui import QImage
 
 from companion.services.asset_manager import AssetManager
@@ -109,19 +109,19 @@ class CharacterAnimationPlayer(QObject):
                     item.frame_width,
                     item.frame_height,
                     item.frame_count,
-                    item.mirror,
+                    False,
                 )
             elif item.asset_type in ("individual_png", "png_sequence") and item.relative_path:
                 self._frames = self.assets.load_individual_frames(
                     item.relative_path,
                     item.frame_count,
-                    item.mirror,
+                    False,
                 )
 
         self.animation_started.emit(identifier)
         self.tick_changed.emit(0)
         if self._frames:
-            self.frame_changed.emit(self._frames[0])
+            self._emit_current_frame()
         self._restart_timer()
         return True
 
@@ -145,6 +145,11 @@ class CharacterAnimationPlayer(QObject):
         if self._paused:
             self._paused = False
             self._restart_timer()
+
+    def set_mirrored(self, mirrored: bool) -> None:
+        self._mirror = bool(mirrored)
+        if self._frames:
+            self._emit_current_frame()
 
     def _restart_timer(self) -> None:
         duration = self._duration_for_frame()
@@ -172,12 +177,15 @@ class CharacterAnimationPlayer(QObject):
 
         self._frame_index = next_index
         if self._frames:
-            frame = self._frames[self._frame_index]
-            if self._mirror:
-                frame = frame.mirrored(True, False)
-            self.frame_changed.emit(frame)
+            self._emit_current_frame()
         self.tick_changed.emit(self._frame_index)
         self._timer.setInterval(self._duration_for_frame())
+
+    def _emit_current_frame(self) -> None:
+        frame = self._frames[self._frame_index]
+        self.frame_changed.emit(
+            frame.flipped(Qt.Orientation.Horizontal) if self._mirror else frame
+        )
 
     def state_animation(self, state: object) -> str:
         name = getattr(state, "name", str(state)).upper()

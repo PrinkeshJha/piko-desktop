@@ -70,6 +70,56 @@ class Phase4AssetAndAnimationTests(unittest.TestCase):
             self.assertEqual(frames[0].width(), 32)
             self.assertEqual(assets.extract_sprite_frames("sheet.png", 32, 32, 4), frames)
 
+    def test_animation_player_emits_loaded_sprite_frames(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            pack_root = Path(directory) / "pack"
+            pack_root.mkdir()
+            sheet = QImage(64, 32, QImage.Format.Format_ARGB32)
+            for x in range(sheet.width()):
+                color = QColor("#D02020") if x < 16 else QColor("#2040D0")
+                if x >= 32:
+                    color = QColor("#20A040")
+                for y in range(sheet.height()):
+                    sheet.setPixelColor(x, y, color)
+            sheet.save(str(pack_root / "sheet.png"), "PNG")
+            manifest = {
+                "character_id": "test_pack",
+                "display_name": "Test",
+                "version": "1",
+                "description": "Test pack",
+                "default_display_size": 200,
+                "animations": {
+                    "idle": {
+                        "asset_type": "sprite_sheet",
+                        "relative_path": "sheet.png",
+                        "frame_width": 32,
+                        "frame_height": 32,
+                        "frame_count": 2,
+                        "frame_rate": 30,
+                        "loop": True,
+                        "mirror": True,
+                    }
+                },
+                "artwork_attribution": "Test",
+                "license": "Test",
+            }
+            (pack_root / "manifest.json").write_text(
+                json.dumps(manifest), encoding="utf-8"
+            )
+
+            assets = AssetManager("test_pack")
+            assets.pack_root = pack_root
+            player = CharacterAnimationPlayer(assets)
+            emitted = []
+            player.frame_changed.connect(emitted.append)
+            self.assertTrue(player.play("idle"))
+            self.assertEqual(len(emitted), 1)
+            self.assertEqual((emitted[0].width(), emitted[0].height()), (32, 32))
+            self.assertEqual(emitted[0].pixelColor(0, 0), QColor("#2040D0"))
+            player.set_mirrored(False)
+            self.assertEqual(emitted[-1].pixelColor(0, 0), QColor("#D02020"))
+            player.stop()
+
     def test_dialogue_selection_and_no_immediate_repetition(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = os.path.join(directory, "dialogues.json")

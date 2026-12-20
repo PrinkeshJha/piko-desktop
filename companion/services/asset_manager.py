@@ -9,7 +9,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QSize
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 
 logger = logging.getLogger(__name__)
@@ -194,7 +194,7 @@ class AssetManager:
             if frame.isNull():
                 continue
             if mirror:
-                frame = frame.mirrored(True, False)
+                frame = frame.flipped(Qt.Orientation.Horizontal)
             frames.append(frame)
             self._cache_image(f"{cache_key}:{index}", frame)
 
@@ -222,12 +222,12 @@ class AssetManager:
             if image is None:
                 continue
             if mirror:
-                image = image.mirrored(True, False)
+                image = image.flipped(Qt.Orientation.Horizontal)
             frames.append(image)
         return frames
 
     def mirrored(self, image: QImage) -> QImage:
-        return image.mirrored(True, False)
+        return image.flipped(Qt.Orientation.Horizontal)
 
     def clear_cache(self) -> None:
         self._cache.clear()

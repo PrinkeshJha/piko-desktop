@@ -138,11 +138,7 @@ class AnimeCharacterWidget(QWidget):
     resume_animation = resume
 
     def set_mirrored(self, mirrored: bool) -> None:
-        item = None
-        if self._animation._manifest is not None:
-            item = self._animation._manifest.animations.get(self._animation.current_animation)
-        if item is not None:
-            self._animation._mirror = bool(mirrored)
+        self._animation.set_mirrored(mirrored)
         self.update()
 
     def set_gif(self, relative_path: str) -> bool:
@@ -187,12 +183,32 @@ class AnimeCharacterWidget(QWidget):
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
 
         if self._movie is not None and self._movie.state() == self._movie.MovieState.Running:
-            pixmap = self._movie.currentPixmap()
-            painter.drawPixmap(self.rect(), pixmap)
+            pixmap = self._movie.currentPixmap().scaled(
+                self.size(),
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            target = QRectF(
+                (self.width() - pixmap.width()) / 2.0,
+                (self.height() - pixmap.height()) / 2.0,
+                pixmap.width(),
+                pixmap.height(),
+            )
+            painter.drawPixmap(target, pixmap, QRectF(pixmap.rect()))
             painter.end()
             return
         if self._sprite is not None:
-            target = QRectF(0, 0, self.width(), self.height())
+            source_width = self._sprite.width()
+            source_height = self._sprite.height()
+            scale = min(self.width() / source_width, self.height() / source_height)
+            target_width = source_width * scale
+            target_height = source_height * scale
+            target = QRectF(
+                (self.width() - target_width) / 2.0,
+                (self.height() - target_height) / 2.0,
+                target_width,
+                target_height,
+            )
             source = self._sprite
             painter.drawImage(target, source)
             painter.end()
