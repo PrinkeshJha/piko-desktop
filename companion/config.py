@@ -14,7 +14,7 @@ LOG_DAILY_DRINK_COUNT = True
 
 # Overlay UI defaults (Phase 1)
 OVERLAY_EDGE_MARGIN = 20
-CHARACTER_SIZE = 120
+CHARACTER_SIZE = 200
 
 # Animation and reminder scheduling defaults (Phase 2)
 ENTRY_ANIMATION_MS = 700

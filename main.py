@@ -27,6 +27,7 @@ from companion.core import (
     PikoController,
     ReminderScheduler,
 )
+from companion.services import AssetManager, DialogueManager
 from companion.ui import OverlayWindow, SystemTrayManager
 
 logger = logging.getLogger(__name__)
@@ -92,7 +93,9 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationName(APP_NAME)
     app.setQuitOnLastWindowClosed(False)
 
-    overlay = OverlayWindow(auto_react=False)
+    asset_manager = AssetManager()
+    dialogue_manager = DialogueManager()
+    overlay = OverlayWindow(auto_react=False, asset_manager=asset_manager)
     tray = SystemTrayManager(
         include_debug_actions=(schedule.mode == "testing"),
         parent=app,
@@ -113,6 +116,7 @@ def main(argv: list[str] | None = None) -> int:
         state_machine=state_machine,
         response_timeout_ms=schedule.response_timeout_ms,
         ignored_delay_ms=IGNORED_DISMISS_DELAY_MS,
+        dialogue_manager=dialogue_manager,
         parent=app,
     )
 

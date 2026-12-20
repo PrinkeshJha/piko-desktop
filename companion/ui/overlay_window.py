@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QVBoxLayout, QWidget
 from companion.config import APP_NAME, CHARACTER_SIZE, OVERLAY_EDGE_MARGIN
 from companion.ui.character import CharacterWidget
 from companion.ui.speech_bubble import DEFAULT_PROMPT_MESSAGE, SpeechBubble
+from companion.services.asset_manager import AssetManager
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +43,7 @@ class OverlayWindow(QWidget):
         edge_margin: int = OVERLAY_EDGE_MARGIN,
         character_size: int = CHARACTER_SIZE,
         auto_react: bool = True,
+        asset_manager: AssetManager | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -61,7 +63,11 @@ class OverlayWindow(QWidget):
         self.setAutoFillBackground(False)
 
         self.bubble = SpeechBubble(message=DEFAULT_PROMPT_MESSAGE, parent=self)
-        self.character = CharacterWidget(size=character_size, parent=self)
+        self.character = CharacterWidget(
+            size=character_size,
+            asset_manager=asset_manager,
+            parent=self,
+        )
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)

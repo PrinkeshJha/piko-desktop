@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Final
 
-from PySide6.QtCore import QPointF, QRectF, Qt, Signal
+from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -18,7 +18,7 @@ DEFAULT_PROMPT_MESSAGE: Final[str] = "Hey! Have you had your water?"
 YES_BUTTON_TEXT: Final[str] = "Yes, I have!"
 NOT_YET_BUTTON_TEXT: Final[str] = "Not yet"
 
-_CORNER_RADIUS: Final[float] = 16.0
+_CORNER_RADIUS: Final[float] = 18.0
 _TAIL_HEIGHT: Final[float] = 10.0
 _TAIL_HALF_WIDTH: Final[float] = 9.0
 _TAIL_RIGHT_OFFSET: Final[float] = 56.0
@@ -34,6 +34,7 @@ class SpeechBubble(QWidget):
     yes_clicked = Signal()
     not_yet_clicked = Signal()
     quit_requested = Signal()
+    text_finished = Signal()
 
     def __init__(
         self,
@@ -45,8 +46,14 @@ class SpeechBubble(QWidget):
         self.setAutoFillBackground(False)
         self.setMinimumWidth(250)
         self.setMaximumWidth(280)
+        self.setMinimumHeight(118)
 
         self._build_ui(message)
+        self._typewriter_timer = QTimer(self)
+        self._typewriter_timer.setInterval(28)
+        self._typewriter_timer.timeout.connect(self._typewriter_next)
+        self._typewriter_text = ""
+        self._typewriter_index = 0
 
     def _build_ui(self, message: str) -> None:
         outer_layout = QVBoxLayout(self)
@@ -62,7 +69,7 @@ class SpeechBubble(QWidget):
         self._message_label.setStyleSheet(
             """
             QLabel {
-                color: #1F2937;
+                color: #352B49;
                 font-size: 14px;
                 font-weight: 500;
                 background: transparent;
@@ -114,7 +121,7 @@ class SpeechBubble(QWidget):
         self.yes_button.setStyleSheet(
             """
             QPushButton {
-                background-color: #2563EB;
+                background-color: #7C61A5;
                 color: #FFFFFF;
                 border: none;
                 border-radius: 10px;
@@ -123,10 +130,10 @@ class SpeechBubble(QWidget):
                 font-weight: 600;
             }
             QPushButton:hover {
-                background-color: #1D4ED8;
+                background-color: #68508F;
             }
             QPushButton:pressed {
-                background-color: #1E40AF;
+                background-color: #554176;
             }
             """
         )
@@ -138,19 +145,19 @@ class SpeechBubble(QWidget):
         self.not_yet_button.setStyleSheet(
             """
             QPushButton {
-                background-color: #F3F4F6;
-                color: #374151;
-                border: 1px solid #D1D5DB;
+                background-color: #F4EFFA;
+                color: #57466D;
+                border: 1px solid #D8CAE8;
                 border-radius: 10px;
                 padding: 7px 14px;
                 font-size: 13px;
                 font-weight: 500;
             }
             QPushButton:hover {
-                background-color: #E5E7EB;
+                background-color: #ECE4F7;
             }
             QPushButton:pressed {
-                background-color: #D1D5DB;
+                background-color: #DDD1EB;
             }
             """
         )
@@ -169,8 +176,38 @@ class SpeechBubble(QWidget):
 
     def set_message(self, text: str) -> None:
         """Update the speech bubble message text."""
+        self.stop_typewriter()
         self._message_label.setText(text)
         self.adjustSize()
+
+    def start_typewriter(self, text: str, interval_ms: int = 28) -> None:
+        """Reveal text with a non-blocking timer; buttons remain accessible."""
+        self.stop_typewriter()
+        self._typewriter_text = text
+        self._typewriter_index = 0
+        self._message_label.setText("")
+        self._typewriter_timer.setInterval(max(1, interval_ms))
+        self._typewriter_timer.start()
+
+    def set_message_typewriter(self, text: str, interval_ms: int = 28) -> None:
+        self.start_typewriter(text, interval_ms)
+
+    def skip_typewriter(self) -> None:
+        if self._typewriter_timer.isActive():
+            self.stop_typewriter()
+            self._message_label.setText(self._typewriter_text)
+            self.text_finished.emit()
+
+    def stop_typewriter(self) -> None:
+        if self._typewriter_timer.isActive():
+            self._typewriter_timer.stop()
+
+    def _typewriter_next(self) -> None:
+        self._typewriter_index += 1
+        self._message_label.setText(self._typewriter_text[: self._typewriter_index])
+        if self._typewriter_index >= len(self._typewriter_text):
+            self.stop_typewriter()
+            self.text_finished.emit()
 
     def set_buttons_enabled(self, enabled: bool) -> None:
         """Enable or disable both response buttons."""
@@ -223,7 +260,7 @@ class SpeechBubble(QWidget):
 
         combined = bubble_path.united(tail_path).simplified()
 
-        painter.setBrush(QColor("#FFFFFF"))
-        painter.setPen(QPen(QColor(15, 23, 42, 36), _BORDER_WIDTH))
+        painter.setBrush(QColor("#FFFDFE"))
+        painter.setPen(QPen(QColor(131, 102, 169, 52), _BORDER_WIDTH))
         painter.drawPath(combined)
         painter.end()

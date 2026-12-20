@@ -1,0 +1,27 @@
+{
+  "reminder": [
+    "Heyyy! Have you had some water yet?",
+    "Hydration check! Did you drink water?",
+    "Don't forget to drink some water, okay?"
+  ],
+  "positive": [
+    "Yay! I'm proud of you!",
+    "Amazing! Keep taking care of yourself!",
+    "Good job! ♡"
+  ],
+  "negative": [
+    "Aww, okay! I'll remind you again soon.",
+    "No worries! Take a little water break when you can.",
+    "Okay! I'll check on you again later."
+  ],
+  "ignored": [
+    "Okay, I'll check on you later.",
+    "No rush. I'll be back!",
+    "Take care!"
+  ],
+  "goodbye": [
+    "See you soon!",
+    "Back to work! You've got this!",
+    "Bye-bye!"
+  ]
+}

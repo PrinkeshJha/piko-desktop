@@ -23,6 +23,8 @@ from companion.core.state_machine import (
     CompanionState,
     CompanionStateMachine,
 )
+from companion.core.character_animation import STATE_ANIMATION_MAP
+from companion.services.dialogue_manager import DialogueManager
 from companion.ui.overlay_window import YES_RESPONSE_MESSAGE, OverlayWindow
 from companion.ui.system_tray import SystemTrayManager
 
@@ -53,6 +55,7 @@ class PikoController(QObject):
         reaction_duration_ms: int = REACTION_DISPLAY_MS,
         response_timeout_ms: int = TESTING_RESPONSE_TIMEOUT_MS,
         ignored_delay_ms: int = IGNORED_DISMISS_DELAY_MS,
+        dialogue_manager: DialogueManager | None = None,
         parent: QObject | None = None,
     ) -> None:
         super().__init__(parent)
@@ -64,6 +67,7 @@ class PikoController(QObject):
         self._reaction_duration_ms = max(0, reaction_duration_ms)
         self._response_timeout_ms = max(0, response_timeout_ms)
         self._ignored_delay_ms = max(0, ignored_delay_ms)
+        self._dialogue_manager = dialogue_manager
 
         self._interaction_id = 0
         self._animation_token: int | None = None
@@ -217,6 +221,7 @@ class PikoController(QObject):
         self._stop_interaction_timers()
         self._animation.cancel()
         self._overlay.set_buttons_enabled(False)
+        self._overlay.character.stop_animation()
         self._overlay.hide()
         logger.info("Overlay hidden")
 
@@ -251,6 +256,12 @@ class PikoController(QObject):
 
         visible_pos, offscreen_pos = self._overlay.move_offscreen()
         self._overlay.show_without_focus()
+        self._overlay.character.play_animation("entry_walk")
+        if self._dialogue_manager is not None:
+            reminder = self._dialogue_manager.get_dialogue("reminder")
+            self._overlay.bubble.set_message(reminder)
+            self._overlay.adjustSize()
+            self._overlay.position_bottom_right()
 
         self._animation_token = token
         started = self._animation.slide_in(offscreen_pos, visible_pos)
@@ -260,6 +271,7 @@ class PikoController(QObject):
             QTimer.singleShot(0, lambda: self._cancel_stale_entry(token))
 
     def _enter_asking(self) -> None:
+        self._overlay.character.play_animation("asking")
         self._overlay.set_buttons_enabled(True)
         self._timeout_token = self._interaction_id
         self._response_timeout_timer.start(self._response_timeout_ms)
@@ -271,9 +283,15 @@ class PikoController(QObject):
     def _enter_happy(self) -> None:
         self._stop_response_timeout()
         self._record_outcome(InteractionOutcome.YES)
+        self._overlay.character.play_animation("happy")
+        positive = (
+            self._dialogue_manager.get_dialogue("positive")
+            if self._dialogue_manager is not None
+            else YES_RESPONSE_MESSAGE
+        )
         self._overlay.show_reaction(
             "happy",
-            YES_RESPONSE_MESSAGE,
+            positive,
             disable_buttons=True,
             keep_bottom_right_anchored=True,
         )
@@ -282,6 +300,7 @@ class PikoController(QObject):
     def _enter_sad(self) -> None:
         self._stop_response_timeout()
         self._record_outcome(InteractionOutcome.NO)
+        self._overlay.character.play_animation("concerned")
         snooze_text = format_duration(self._scheduler.snooze_interval_ms)
         message = f"No worries! I'll remind you again in {snooze_text}."
         self._overlay.show_reaction(
@@ -295,6 +314,7 @@ class PikoController(QObject):
     def _enter_ignored(self) -> None:
         self._stop_response_timeout()
         self._record_outcome(InteractionOutcome.IGNORED)
+        self._overlay.character.play_animation("ignored")
         self._overlay.set_buttons_enabled(False)
         logger.info("Reminder ignored; dismissing quietly")
         self._start_reaction_timer(self._ignored_delay_ms)
@@ -302,6 +322,9 @@ class PikoController(QObject):
     def _enter_exiting(self) -> None:
         self._stop_interaction_timers()
         token = self._interaction_id
+        self._overlay.character.play_animation(
+            STATE_ANIMATION_MAP.get("EXITING", "exit_walk")
+        )
 
         if not self._overlay.isVisible():
             logger.warning("Overlay unexpectedly hidden before exit; completing exit")

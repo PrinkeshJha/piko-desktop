@@ -1,0 +1,107 @@
+{
+  "character_id": "piko_anime",
+  "display_name": "Piko",
+  "version": "1.0.0",
+  "description": "An original chibi anime girl with lavender-silver hair and a pastel lavender hoodie.",
+  "default_display_size": 200,
+  "animations": {
+    "entry_walk": {
+      "asset_type": "procedural",
+      "relative_path": "",
+      "frame_width": 512,
+      "frame_height": 512,
+      "frame_count": 16,
+      "frame_rate": 12,
+      "loop": true,
+      "frame_duration_overrides_ms": [],
+      "fallback_animation": "idle",
+      "mirror": false
+    },
+    "idle": {
+      "asset_type": "procedural",
+      "relative_path": "",
+      "frame_width": 512,
+      "frame_height": 512,
+      "frame_count": 24,
+      "frame_rate": 12,
+      "loop": true,
+      "frame_duration_overrides_ms": [],
+      "fallback_animation": null,
+      "mirror": false
+    },
+    "asking": {
+      "asset_type": "procedural",
+      "relative_path": "",
+      "frame_width": 512,
+      "frame_height": 512,
+      "frame_count": 20,
+      "frame_rate": 12,
+      "loop": true,
+      "frame_duration_overrides_ms": [],
+      "fallback_animation": "idle",
+      "mirror": false
+    },
+    "happy": {
+      "asset_type": "procedural",
+      "relative_path": "",
+      "frame_width": 512,
+      "frame_height": 512,
+      "frame_count": 24,
+      "frame_rate": 12,
+      "loop": false,
+      "frame_duration_overrides_ms": [],
+      "fallback_animation": "idle",
+      "mirror": false
+    },
+    "concerned": {
+      "asset_type": "procedural",
+      "relative_path": "",
+      "frame_width": 512,
+      "frame_height": 512,
+      "frame_count": 20,
+      "frame_rate": 12,
+      "loop": true,
+      "frame_duration_overrides_ms": [],
+      "fallback_animation": "idle",
+      "mirror": false
+    },
+    "ignored": {
+      "asset_type": "procedural",
+      "relative_path": "",
+      "frame_width": 512,
+      "frame_height": 512,
+      "frame_count": 20,
+      "frame_rate": 8,
+      "loop": true,
+      "frame_duration_overrides_ms": [],
+      "fallback_animation": "idle",
+      "mirror": false
+    },
+    "goodbye": {
+      "asset_type": "procedural",
+      "relative_path": "",
+      "frame_width": 512,
+      "frame_height": 512,
+      "frame_count": 16,
+      "frame_rate": 12,
+      "loop": false,
+      "frame_duration_overrides_ms": [],
+      "fallback_animation": "idle",
+      "mirror": false
+    },
+    "exit_walk": {
+      "asset_type": "procedural",
+      "relative_path": "",
+      "frame_width": 512,
+      "frame_height": 512,
+      "frame_count": 16,
+      "frame_rate": 12,
+      "loop": false,
+      "frame_duration_overrides_ms": [],
+      "fallback_animation": "idle",
+      "mirror": false
+    }
+  },
+  "artwork_attribution": "Original procedural artwork created for Piko Desktop; no third-party character artwork.",
+  "license": "Copyright Piko Desktop project. Original implementation; asset replacement packs must provide compatible licensing."
+}
